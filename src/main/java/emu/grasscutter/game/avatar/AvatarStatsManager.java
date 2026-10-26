@@ -3,6 +3,8 @@ package emu.grasscutter.game.avatar;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.FightPropData;
 import emu.grasscutter.data.excels.*;
+import emu.grasscutter.game.entity.EntityAbilityProperty;
+import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.inventory.EquipType;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.props.ElementType;
@@ -13,6 +15,7 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.val;
 
+import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -28,6 +31,7 @@ public class AvatarStatsManager {
     private final Int2FloatOpenHashMap weaponExtraStats = new Int2FloatOpenHashMap();
     private final Int2FloatOpenHashMap reliquaryExtraStats = new Int2FloatOpenHashMap();
     private final Int2FloatOpenHashMap talentExtraStats = new Int2FloatOpenHashMap();
+    private final Int2FloatOpenHashMap abilityExtraStats = new Int2FloatOpenHashMap();
     @Getter private final Set<EquipAffixData> weaponAffixes = new HashSet<>();
     @Getter private final Set<EquipAffixData> reliquaryAffixes = new HashSet<>();
     @Getter private final Set<ProudSkillData> proudSkills = new HashSet<>();
@@ -105,6 +109,7 @@ public class AvatarStatsManager {
         // NOTE: the only constellation addProps in the resources is FIGHT_PROP_CHARGE_EFFICIENCY
         // (Anemo Traveler C2, talent 72), so a plain sum is safe for the time being
         sumStats(stats, talentExtraStats);
+        sumStats(stats, abilityExtraStats);
         sumStats(stats, energyStats);
 
         // Set % stats
@@ -305,5 +310,19 @@ public class AvatarStatsManager {
                 addFightProperty(talentExtraStats, prop.getProp(), prop.getValue());
             }
         }
+    }
+
+    /**
+     * The ability properties applied by the server, from the entity's attached modifiers: Actor_MaxHPRatio and
+     * Actor_MaxHPDelta, as the HP percent and flat HP, so the ratio scales the base HP. The client doesn't apply them
+     */
+    public void calculateAbilityStats(@Nullable EntityAvatar entity) {
+        abilityExtraStats.clear();
+        if (entity == null) return;
+
+        val hpRatio = entity.getAbilityProperty(EntityAbilityProperty.Actor_MaxHPRatio);
+        val hpDelta = entity.getAbilityProperty(EntityAbilityProperty.Actor_MaxHPDelta);
+        if (hpRatio != 0f) addFightProperty(abilityExtraStats, FightProperty.FIGHT_PROP_HP_PERCENT, hpRatio);
+        if (hpDelta != 0f) addFightProperty(abilityExtraStats, FightProperty.FIGHT_PROP_HP, hpDelta);
     }
 }

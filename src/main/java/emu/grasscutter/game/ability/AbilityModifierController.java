@@ -1,6 +1,8 @@
 package emu.grasscutter.game.ability;
 
 import emu.grasscutter.data.common.AbilityMath;
+import emu.grasscutter.game.entity.EntityAbilityProperty;
+import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.EntityTeam;
 import emu.grasscutter.game.entity.EntityVehicle;
 import emu.grasscutter.game.entity.GameEntity;
@@ -31,6 +33,7 @@ public class AbilityModifierController {
             int idx = entity.addAbilityProperty(prop.getKey(), AbilityMath.evaluate(prop.getValue(), ability));
             abilityPropertyIdxMap.put(prop.getKey(), idx);
         }
+        if (isMaxHPChanged()) refreshMaxHp(entity);
 
         var resistClimates = modifierData.getMixins().stream()
             .filter(ResistClimateMixin.class::isInstance).map(ResistClimateMixin.class::cast).toList();
@@ -66,6 +69,7 @@ public class AbilityModifierController {
         for (var prop: modifierData.getProperties().entrySet()) {
             entity.removeAbilityProperty(prop.getKey(), abilityPropertyIdxMap.get(prop.getKey()));
         }
+        if (isMaxHPChanged()) refreshMaxHp(entity);
 
         var player = ClimateManager.getAffectedPlayer(entity);
         if (player != null) player.getClimateManager().removeResists(this);
@@ -73,5 +77,19 @@ public class AbilityModifierController {
         entity.removeOnKillEvent(this);
         entity.removeInfinitePhlogiston(this);
         entity.removeAbilityState(this);
+    }
+
+    /** Actor_MaxHPRatio and Actor_MaxHPDelta are applied by the server, unlike the other properties, by the client */
+    private boolean isMaxHPChanged() {
+        val properties = modifierData.getProperties();
+        return properties.containsKey(EntityAbilityProperty.Actor_MaxHPRatio.name())
+            || properties.containsKey(EntityAbilityProperty.Actor_MaxHPDelta.name());
+    }
+
+    private static void refreshMaxHp(GameEntity<?> entity) {
+        if (entity instanceof EntityAvatar avatar) {
+            avatar.refreshAbilityStats();
+        }
+        // TODO: other entity types (e.g. monsters, gadgets) aren't supported yet, their max HP stays unchanged
     }
 }
