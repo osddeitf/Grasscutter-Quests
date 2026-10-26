@@ -4,7 +4,7 @@ import emu.grasscutter.Loggers;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.entity.GameEntity;
 import org.slf4j.Logger;
-import teyvat.ability.config.ConfigAbilityAction;
+import teyvat.ability.config.actions.ConfigAbilityAction;
 
 public abstract class AbilityActionHandler<T extends ConfigAbilityAction> {
     public static final Logger logger = Loggers.getAbilitySystem();

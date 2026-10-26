@@ -440,6 +440,7 @@ public class Avatar {
         this.stats.calculateWeaponStats();
         this.stats.calculateReliquaryStats();
         this.stats.calculateTalentStats();
+        this.stats.calculateAbilityStats(this.getAsEntity());
         this.stats.refreshStats();
         this.recalcConstellations();
 

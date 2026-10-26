@@ -69,6 +69,8 @@ public abstract class GameEntity<T extends CreateEntityConfig<?>> {
     private final Map<Object, Long> abilityStates = new java.util.concurrent.ConcurrentHashMap<>();
     /** The states held by any attached modifier: or-ed rather than xor-ed, as two modifiers may hold the same state */
     private volatile long abilityStateMask;
+    /** The attached modifiers with an InfinitePhlogistonMixin, see {@link #hasInfinitePhlogiston} */
+    private final Set<Object> infinitePhlogistonModifiers = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public float getAbilityProperty(EntityAbilityProperty prop) {
         var value = abilityPropertyMap.get(prop);
@@ -475,6 +477,19 @@ public abstract class GameEntity<T extends CreateEntityConfig<?>> {
 
     private void updateAbilityStateMask() {
         this.abilityStateMask = this.abilityStates.values().stream().reduce(0L, (a, b) -> a | b);
+    }
+
+    public void addInfinitePhlogiston(Object key) {
+        this.infinitePhlogistonModifiers.add(key);
+    }
+
+    public void removeInfinitePhlogiston(Object key) {
+        this.infinitePhlogistonModifiers.remove(key);
+    }
+
+    /** Whether phlogiston costs are skipped, while any attached modifier has an InfinitePhlogistonMixin */
+    public boolean hasInfinitePhlogiston() {
+        return !this.infinitePhlogistonModifiers.isEmpty();
     }
 
     public void addOnKillEvent(Object key, Runnable event) {

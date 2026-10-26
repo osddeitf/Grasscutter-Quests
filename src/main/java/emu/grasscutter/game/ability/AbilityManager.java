@@ -25,7 +25,8 @@ import org.anime_game_servers.multi_proto.gi.messages.general.ability.AbilitySca
 import org.anime_game_servers.multi_proto.gi.messages.general.ability.AbilityString;
 import org.slf4j.Logger;
 import teyvat.ability.config.*;
-import teyvat.ability.config.actions.LoseHP;
+import teyvat.ability.config.actions.*;
+import teyvat.ability.config.mixins.*;
 
 import javax.annotation.Nullable;
 import java.util.Collection;

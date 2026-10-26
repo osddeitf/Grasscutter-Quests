@@ -23,7 +23,7 @@ import org.anime_game_servers.gi_lua.models.scene.group.SceneGadget;
 import org.anime_game_servers.multi_proto.gi.messages.ability.action.AbilityActionCreateGadget;
 import org.anime_game_servers.multi_proto.gi.messages.battle.event.EvtCreateGadgetNotify;
 import org.anime_game_servers.multi_proto.gi.messages.general.entity.CreateEntityInfo;
-import teyvat.ability.config.ConfigAbilityAction;
+import teyvat.ability.config.actions.ConfigAbilityAction;
 import teyvat.ability.config.actions.CreateGadget;
 
 import java.util.ArrayList;

@@ -1,5 +1,6 @@
 package emu.grasscutter.game.entity;
 
+import emu.grasscutter.Loggers;
 import emu.grasscutter.data.excels.TeamResonanceData;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.entity.create_config.CreateGadgetEntityConfig;
@@ -150,6 +151,25 @@ public class EntityAvatar extends GameEntity {
         if (reason == ChangeEnergyReason.CHANGE_ENERGY_SKILL_START) {
             this.getScene().broadcastPacket(new PacketEntityFightPropChangeReasonNotify(this, curEnergyProp, newEnergy - curEnergy, reason));
         }
+    }
+
+    /** Refreshes the stats from the ability properties, e.g. a modifier changing the max HP attached or detached */
+    public void refreshAbilityStats() {
+        val stats = this.avatar.getStats();
+        val oldMaxHp = getFightProperty(FightProperty.FIGHT_PROP_MAX_HP);
+        val oldCurHp = getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);
+        stats.calculateAbilityStats(this);
+        stats.refreshStats();
+        Loggers.getAbilitySystem().debug(
+            "Avatar {} ({}) ability stats: Actor_MaxHPRatio {}, Actor_MaxHPDelta {}, base HP {}, HP percent {}, HP {}; max HP {} -> {}, cur HP {} -> {}",
+            getId(), avatar.getAvatarId(),
+            getAbilityProperty(EntityAbilityProperty.Actor_MaxHPRatio), getAbilityProperty(EntityAbilityProperty.Actor_MaxHPDelta),
+            getFightProperty(FightProperty.FIGHT_PROP_BASE_HP), getFightProperty(FightProperty.FIGHT_PROP_HP_PERCENT),
+            getFightProperty(FightProperty.FIGHT_PROP_HP),
+            oldMaxHp, getFightProperty(FightProperty.FIGHT_PROP_MAX_HP), oldCurHp, getFightProperty(FightProperty.FIGHT_PROP_CUR_HP));
+        this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, List.of(
+            FightProperty.FIGHT_PROP_HP, FightProperty.FIGHT_PROP_HP_PERCENT,
+            FightProperty.FIGHT_PROP_MAX_HP, FightProperty.FIGHT_PROP_CUR_HP)));
     }
 
     /**
