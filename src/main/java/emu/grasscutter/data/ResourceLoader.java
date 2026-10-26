@@ -52,6 +52,7 @@ import org.anime_game_servers.gi_lua.models.scene.SceneGroupReplacement;
 import org.reflections.Reflections;
 import org.slf4j.Logger;
 import emu.grasscutter.config.Configuration;
+import teyvat.ability.config.V6DynamicFloat;
 import teyvat.ability.config.index.AbilityLoader;
 import teyvat.ability.config.index.UnmodelledPolicy;
 
@@ -440,8 +441,8 @@ public class ResourceLoader {
 
         // the root overrides the one recorded in the index, the debug sidecar defaults to the index's sibling
         var abilities = debugPath == null
-            ? AbilityLoader.from(indexPath, config.path)
-            : AbilityLoader.from(indexPath, config.path, UnmodelledPolicy.DROP_BODY, true, debugPath);
+            ? AbilityLoader.from(indexPath, config.path, V6DynamicFloat.V7_0)
+            : AbilityLoader.from(indexPath, config.path, V6DynamicFloat.V7_0, UnmodelledPolicy.DROP_BODY, true, debugPath);
         GameData.setAbilityConfigs(abilities);
 
         // for resolving hashed ability names

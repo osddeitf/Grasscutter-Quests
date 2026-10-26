@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.val;
 import org.anime_game_servers.multi_proto.gi.messages.general.ability.AbilityString;
 import teyvat.ability.config.ConfigAbility;
-import teyvat.ability.config.ConfigAbilityMixin;
+import teyvat.ability.config.mixins.ConfigAbilityMixin;
 import teyvat.ability.config.mixins.ServerCreateGadgetOnKillMixin;
 
 import java.util.List;
