@@ -1,12 +1,15 @@
 package emu.grasscutter.game.ability;
 
 import emu.grasscutter.data.common.AbilityMath;
+import emu.grasscutter.game.entity.EntityTeam;
+import emu.grasscutter.game.entity.EntityVehicle;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.managers.climate.ClimateManager;
 import lombok.Getter;
 import lombok.val;
 import teyvat.ability.config.ConfigAbilityModifier;
 import teyvat.ability.config.enums.AbilityState;
+import teyvat.ability.config.mixins.InfinitePhlogistonMixin;
 import teyvat.ability.config.mixins.ResistClimateMixin;
 
 import java.util.HashMap;
@@ -42,6 +45,19 @@ public class AbilityModifierController {
 
         Ability.addOnKillMixins(entity, this, modifierData.getMixins(), ability);
 
+        // e.g. on the team in Natlan's phlogiston particle areas, or on a vehicle (SceneObj_SPVehicle_InfinitePhlogiston)
+        if (modifierData.getMixins().stream().anyMatch(InfinitePhlogistonMixin.class::isInstance)) {
+            entity.addInfinitePhlogiston(this);
+            // Observed: an indwelled saurian's phlogiston is restored to full. Unknown for the team's (the SGV), left as is.
+            // Likely the modifier is on the team, restoring the vehicles its player is in
+            if (entity instanceof EntityVehicle vehicle) {
+                vehicle.restorePhlogiston();
+            } else if (entity instanceof EntityTeam team && team.getPlayer() != null) {
+                val player = team.getPlayer();
+                player.getScene().getVehiclesOf(player).forEach(EntityVehicle::restorePhlogiston);
+            }
+        }
+
         val state = modifierData.getState();
         if (state != null && state != AbilityState.None) entity.addAbilityState(this, state);
     }
@@ -55,6 +71,7 @@ public class AbilityModifierController {
         if (player != null) player.getClimateManager().removeResists(this);
 
         entity.removeOnKillEvent(this);
+        entity.removeInfinitePhlogiston(this);
         entity.removeAbilityState(this);
     }
 }

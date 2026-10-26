@@ -384,12 +384,27 @@ public class StaminaManager extends BasePlayerManager {
     }
 
     private void changePhlogiston(GameEntity<?> entity, PhlogistonChangeType changeType, float points) {
+        // Unlimited phlogiston mode, by an InfinitePhlogistonMixin on the entity or the team: costs are skipped.
+        // Assumed: only Cost is affected, Add and Set still apply; and the team's covers its vehicles too
+        if (changeType == PhlogistonChangeType.Cost && isPhlogistonInfinite(entity)) {
+            logger.debug("Phlogiston cost {} skipped, infinite on {}", points, entity);
+            return;
+        }
+
         // On a vehicle (e.g. an indwelled saurian) its own phlogiston changes instead
         if (entity instanceof EntityVehicle vehicle) {
             changeVehiclePhlogiston(vehicle, changeType, points);
         } else {
             changeTeamPhlogiston(changeType, points);
         }
+    }
+
+    private boolean isPhlogistonInfinite(GameEntity<?> entity) {
+        var team = player.getTeamManager().getEntity();
+        if (team != null && team.hasInfinitePhlogiston()) return true;
+        // Likely the modifiers are always on the team, the entity's own is a fallback for now, e.g. Self on a vehicle
+        // (SceneObj_SPVehicle_InfinitePhlogiston), unverified
+        return entity != null && entity.hasInfinitePhlogiston();
     }
 
     private void changeTeamPhlogiston(PhlogistonChangeType changeType, float points) {

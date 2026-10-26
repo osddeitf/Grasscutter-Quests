@@ -11,6 +11,7 @@ import emu.grasscutter.game.props.VehicleType;
 import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.server.packet.send.PacketVehicleInteractRsp;
+import emu.grasscutter.server.packet.send.PacketVehiclePhlogistonNotify;
 import emu.grasscutter.utils.ProtoHelper;
 import lombok.Getter;
 import lombok.Setter;
@@ -57,6 +58,13 @@ public class EntityVehicle extends EntityGadget {
             this.curPhlogiston = MAX_PHLOGISTON;
         }
         this.vehicleMembers = new ArrayList<>();
+    }
+
+    /** Restores the phlogiston to full, e.g. on an InfinitePhlogistonMixin attached to it */
+    public void restorePhlogiston() {
+        if (this.curPhlogiston == MAX_PHLOGISTON) return;
+        this.curPhlogiston = MAX_PHLOGISTON;
+        getScene().broadcastPacket(new PacketVehiclePhlogistonNotify(getId(), MAX_PHLOGISTON));
     }
 
     @Nullable
