@@ -3,6 +3,7 @@ package emu.grasscutter.game.entity;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.config.ConfigEntityGadget;
+import emu.grasscutter.data.binout.config.fields.ConfigCombatProperty;
 import emu.grasscutter.data.binout.config.fields.ConfigAbilityData;
 import emu.grasscutter.data.excels.GadgetData;
 import emu.grasscutter.game.ability.AbilityManager;
@@ -147,12 +148,50 @@ public abstract class EntityBaseGadget extends GameEntity<CreateGadgetEntityConf
         );
     }
 
+    /**
+     * The combat property a gadget uses, null for a gadget without HP. As official, checked on v7.2 max HP only:
+     * its template's, even over its own (gadgets 73213008, 73213009), else its own, else the "default" template's when it
+     * has abilities, else none.
+     */
+    @Nullable
+    private ConfigCombatProperty resolveCombatProperty(ConfigEntityGadget configGadget) {
+        val templateName = configGadget.getCombatTemplate();
+        if (templateName != null && !templateName.isEmpty()) {
+            val template = getCombatTemplateProperty(templateName);
+            if (template != null) return template;
+            Grasscutter.getLogger().warn("Gadget {} uses unknown combat template {}", this.gadgetId, templateName);
+        }
+
+        val own = configGadget.getCombat() != null ? configGadget.getCombat().getProperty() : null;
+        if (own != null && !own.isUnset()) return own;
+
+        return configGadget.usesAbilities() ? getCombatTemplateProperty("default") : null;
+    }
+
+    @Nullable
+    private static ConfigCombatProperty getCombatTemplateProperty(String name) {
+        val globalCombat = GameData.getConfigGlobalCombat();
+        if (globalCombat == null || globalCombat.getCombatTemplate() == null) return null;
+        val template = globalCombat.getCombatTemplate().get(name);
+        return template != null ? template.getProperty() : null;
+    }
+
     protected void fillFightProps(ConfigEntityGadget configGadget) {
-        if (configGadget == null || configGadget.getCombat() == null || getFightProperties() == null) {
+        if (getFightProperties() == null) {
             return;
         }
-        var combatData = configGadget.getCombat();
-        var combatProperties = combatData.getProperty();
+        // As official, all that's sent for a gadget without HP, or without a config. See GameEntity#hasNoHp
+        setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 0f);
+        if (configGadget == null) {
+            return;
+        }
+        var combatProperties = resolveCombatProperty(configGadget);
+        val prop = GameData.getGadgetPropDataMap().get(this.gadgetId);
+        val curve = GameData.getGadgetCurveDataMap().get(getLevel());
+        if (combatProperties == null) {
+            if (prop == null || curve == null) return;
+            combatProperties = new ConfigCombatProperty();
+        }
 
         var targetHp = combatProperties.getHP();
         var atk = combatProperties.getAttack();
@@ -160,8 +199,6 @@ public abstract class EntityBaseGadget extends GameEntity<CreateGadgetEntityConf
 
         // The gadget's prop excel row, grown to its level, in place of the config's, e.g. an electro crystal ore's attack,
         // 0 in its config. As official: matched exactly for gadget 70510005 at levels 84, 90 and 98
-        val prop = GameData.getGadgetPropDataMap().get(this.gadgetId);
-        val curve = GameData.getGadgetCurveDataMap().get(getLevel());
         if (prop != null && curve != null) {
             targetHp = prop.getHp() * curve.getMultByProp(prop.getHpCurve());
             atk = prop.getAttack() * curve.getMultByProp(prop.getAttackCurve());

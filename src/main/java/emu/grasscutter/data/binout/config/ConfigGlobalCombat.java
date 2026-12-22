@@ -1,12 +1,16 @@
 package emu.grasscutter.data.binout.config;
 
 import java.util.List;
+import java.util.Map;
 
+import emu.grasscutter.data.binout.config.fields.ConfigCombat;
 import lombok.Data;
 
 @Data
 public class ConfigGlobalCombat {
     private DefaultAbilities defaultAbilities;
+    /** Shared combat configs by name, e.g. {@code canBeLockOn}, see {@link ConfigEntityGadget} */
+    private Map<String, ConfigCombat> combatTemplate;
     //TODO: Add more indices
 
     @Data

@@ -242,12 +242,20 @@ public abstract class GameEntity<T extends CreateEntityConfig<?>> {
     }
 
     /**
+     * Whether it has no HP to lose, e.g. a gadget without combat config: its current HP is 0, without a max HP.
+     * That a hit doesn't kill it is assumed, none was seen being hit on official
+     */
+    public boolean hasNoHp() {
+        return !hasFightProperty(FightProperty.FIGHT_PROP_MAX_HP) && getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) == 0f;
+    }
+
+    /**
      * Damages this entity, leaving the kill to the caller, e.g. a fall killing an avatar with its own die type
      * @return whether the damage is fatal
      */
     public boolean applyDamage(float amount, int killerId, ElementType attackType, boolean ignoreLockHP) {
-        // Check if the entity has properties.
-        if (!hasFightProperty(FightProperty.FIGHT_PROP_CUR_HP)) {
+        // Check if the entity has HP.
+        if (hasNoHp()) {
             return false;
         }
         // e.g. during an avatar's elemental burst, the client reports the hits and leaves the immunity to the server
@@ -285,8 +293,10 @@ public abstract class GameEntity<T extends CreateEntityConfig<?>> {
         callLuaHPEvent(event);
         callAbilityBeHurt(event);
 
-        // Packets
-        this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
+        // Packets, as official none for a hit that doesn't change the HP, e.g. when it's locked
+        if (getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) != curHp) {
+            this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
+        }
 
         return isDead;
     }
