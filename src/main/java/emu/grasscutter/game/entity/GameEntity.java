@@ -293,8 +293,10 @@ public abstract class GameEntity<T extends CreateEntityConfig<?>> {
         callLuaHPEvent(event);
         callAbilityBeHurt(event);
 
-        // Packets
-        this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
+        // Packets, as official none for a hit that doesn't change the HP, e.g. when it's locked
+        if (getFightProperty(FightProperty.FIGHT_PROP_CUR_HP) != curHp) {
+            this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, FightProperty.FIGHT_PROP_CUR_HP));
+        }
 
         return isDead;
     }
