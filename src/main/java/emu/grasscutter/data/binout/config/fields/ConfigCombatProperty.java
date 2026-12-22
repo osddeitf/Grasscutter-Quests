@@ -15,4 +15,10 @@ public class ConfigCombatProperty {
     float defence;
     float weight;
     boolean useCreatorProperty;
+
+    /** Whether nothing is set, as in the blocks some exports fill in for a config without one */
+    public boolean isUnset() {
+        return HP == 0 && attack == 0 && defence == 0
+            && !isLockHP && !isInvincible && !isGhostToAllied && !useCreatorProperty;
+    }
 }
