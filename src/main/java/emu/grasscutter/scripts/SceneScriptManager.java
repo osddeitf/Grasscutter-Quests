@@ -19,6 +19,7 @@ import emu.grasscutter.scripts.lua_engine.GroupEventLuaContext;
 import emu.grasscutter.scripts.lua_engine.service.ScriptMonsterSpawnService;
 import emu.grasscutter.scripts.lua_engine.service.ScriptMonsterTideService;
 import emu.grasscutter.scripts.server_lua_calls.ArkheCannonShoot;
+import emu.grasscutter.scripts.server_lua_calls.BackToStartPoint;
 import emu.grasscutter.scripts.server_lua_calls.EnterOceanCurrent;
 import emu.grasscutter.server.packet.send.PacketGroupSuiteNotify;
 import io.netty.util.concurrent.FastThreadLocalThread;
@@ -656,6 +657,7 @@ public class SceneScriptManager {
             // Experimental, inline in java for now instead of lua scripts
             val handler = switch (funcName) {
                 case "SLC_ArkheCannon_Shoot" -> new ArkheCannonShoot();
+                case "SLC_BackToStartPoint" -> new BackToStartPoint();
                 case "SLC_EnterOceanCurrent" -> new EnterOceanCurrent();
                 default -> null;
             };
