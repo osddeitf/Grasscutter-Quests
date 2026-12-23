@@ -2,6 +2,7 @@ package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
+import emu.grasscutter.game.mechanics.MovementMechanics;
 import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.net.packet.TypedPacketHandler;
 import emu.grasscutter.server.game.GameSession;
@@ -22,6 +23,7 @@ public class HandlerSelectWorktopOptionReq extends TypedPacketHandler<SelectWork
                 return;
             }
             session.getPlayer().getScene().selectWorktopOptionWith(req);
+            MovementMechanics.onSelectWorktopOption(session.getPlayer(), entity, req.getOptionId());
             session.getPlayer().getScene().getScriptManager().callEvent(
                     new ScriptArgs(entity.getGroupId(), EventType.EVENT_SELECT_OPTION, entity.getConfigId(), req.getOptionId())
                         .setUid(session.getPlayer().getUid())

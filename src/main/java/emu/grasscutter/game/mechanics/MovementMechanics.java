@@ -25,6 +25,8 @@ import static emu.grasscutter.utils.FileUtils.getResourcePath;
 public class MovementMechanics {
     private static final Logger logger = Loggers.getScriptSystem();
     private static final Map<EntityKey, CurveMoveMapping> curveMoveMap = new ConcurrentHashMap<>();
+    /** The option of the portals in Fontaine, gadget 70330678 */
+    private static final int PORTAL_OPTION_ID = 1109;
 
     public static void load() {
         loadCurveMoveMappings();
@@ -73,6 +75,14 @@ public class MovementMechanics {
         }
         player.sendPacket(new PacketAvatarStartCurveMoveNotify(move));
         return true;
+    }
+
+    /**
+     * A worktop option which moves the player's avatar, done by the group's script but missing: a portal in Fontaine.
+     * TODO: the portal also opens (state 201) while a player is within about 5m, only visual
+     */
+    public static void onSelectWorktopOption(Player player, GameEntity<?> worktop, int optionId) {
+        if (optionId == PORTAL_OPTION_ID) followCurve(player, worktop);
     }
 
     private static void warnNotMapped(String move, GameEntity<?> source) {
