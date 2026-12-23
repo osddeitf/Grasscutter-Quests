@@ -2,6 +2,7 @@ package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.dungeons.DungeonManager;
+import emu.grasscutter.game.mechanics.MovementMechanics;
 import emu.grasscutter.game.player.Player.SceneLoadState;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.server.game.GameSession;
@@ -28,6 +29,7 @@ public class HandlerSceneInitFinishReq extends TypedPacketHandler<SceneInitFinis
 		session.send(new PacketPlayerWorldSceneInfoListNotify(session.getPlayer()));
         session.send(new PacketLevelTagDataNotify(session.getPlayer()));
         session.send(new BaseTypedPacket<>(new SceneForceUnlockNotify()) {});
+        MovementMechanics.unlockArcLights(session.getPlayer());
 		session.send(new PacketHostPlayerNotify(session.getPlayer().getWorld()));
 		session.send(new PacketSceneDataNotify(session.getPlayer()));
 		session.send(new PacketSceneTimeNotify(session.getPlayer()));

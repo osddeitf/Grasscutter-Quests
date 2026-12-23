@@ -1,9 +1,12 @@
 package emu.grasscutter.game.mechanics;
 
 import emu.grasscutter.Loggers;
+import emu.grasscutter.data.binout.curves.SceneCurve;
+import emu.grasscutter.data.binout.curves.SceneCurves;
 import emu.grasscutter.data.common.ScenePointArrayData.PointArrayPoint;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.server.packet.send.PacketArcLightStateUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFollowCurveNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFollowRouteNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarStartCurveMoveNotify;
@@ -15,6 +18,8 @@ import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,12 +34,15 @@ public class MovementMechanics {
     private static final Logger logger = Loggers.getScriptSystem();
     private static final Map<EntityKey, CurveMoveMapping> curveMoveMap = new ConcurrentHashMap<>();
     private static final Map<EntityKey, RouteMove> routeMoveMap = new ConcurrentHashMap<>();
+    /** By scene id, only the usable ones */
+    private static final Map<Integer, List<SceneCurve>> arcLights = new ConcurrentHashMap<>();
     /** The option of the portals in Fontaine, gadget 70330678 */
     private static final int PORTAL_OPTION_ID = 1109;
 
     public static void load() {
         loadCurveMoveMappings();
         loadRouteMoveMappings();
+        loadArcLights();
     }
 
     private static void loadCurveMoveMappings() {
@@ -56,6 +64,21 @@ public class MovementMechanics {
             logger.debug("Loaded {} route move mappings.", routeMoveMap.size());
         } catch (IOException | NullPointerException e) {
             logger.error("Unable to load route move mappings.", e);
+        }
+    }
+
+    private static void loadArcLights() {
+        arcLights.clear();
+        try (val files = Files.newDirectoryStream(getResourcePath("BinOutput/LevelDesign/SceneCurves/"), "*.json")) {
+            for (val file : files) {
+                val scene = JsonUtils.loadToClass(file, SceneCurves.class);
+                if (scene.getCurves() == null) continue;
+                scene.getCurves().stream().filter(SceneCurve::isUsableArcLight)
+                    .forEach(curve -> arcLights.computeIfAbsent(scene.getSceneId(), id -> new ArrayList<>()).add(curve));
+            }
+            logger.debug("Loaded {} ArcLights in {} scenes.", arcLights.values().stream().mapToInt(List::size).sum(), arcLights.size());
+        } catch (IOException | RuntimeException e) {
+            logger.error("Unable to load ArcLights.", e);
         }
     }
 
@@ -113,6 +136,21 @@ public class MovementMechanics {
      */
     public static void onSelectWorktopOption(Player player, GameEntity<?> worktop, int optionId) {
         if (optionId == PORTAL_OPTION_ID) followCurve(player, worktop);
+    }
+
+    /**
+     * All ArcLights of the player's scene are unlocked: the ones locked by default are told to differ from it. The client does
+     * the rest, riding one isn't told to the server. Sent even if there are none, as it replaces the list of the last scene.
+     * NOTE: an ArcLight is only visible and usable while the gadget named in its config is spawned (gadgetGroupId, gadgetConfigId),
+     *  so that group's script must have it. Those without one in the config are left out: likely unused, none showed when tested
+     * TODO: unlock them as the game does, what unlocks each is unknown. The official server likely saves the unlock states by
+     *  group, and only sends those of the loaded groups
+     */
+    public static void unlockArcLights(Player player) {
+        val curveIds = arcLights.getOrDefault(player.getSceneId(), List.of()).stream()
+            .filter(arcLight -> !arcLight.getSpecificCurveData().isDefaultUnlock())
+            .map(SceneCurve::getCurveId).toList();
+        player.sendPacket(new PacketArcLightStateUpdateNotify(curveIds));
     }
 
     private static void warnNotMapped(String move, GameEntity<?> source) {
