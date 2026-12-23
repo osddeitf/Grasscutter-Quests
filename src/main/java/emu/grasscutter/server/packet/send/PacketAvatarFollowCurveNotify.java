@@ -10,6 +10,6 @@ public class PacketAvatarFollowCurveNotify extends BaseTypedPacket<AvatarFollowC
         proto.setTemplateId(move.getTemplateId());
         proto.setPointId(move.getPointId());
         proto.setSpeed(move.getSpeed());
-        proto.setCurveRouteId(move.getCurveRouteId());
+        proto.setCurveGroupId(move.getCurveGroupId());
     }
 }

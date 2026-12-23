@@ -7,7 +7,7 @@ import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.AvatarS
 public class PacketAvatarStartCurveMoveNotify extends BaseTypedPacket<AvatarStartCurveMoveNotify> {
     public PacketAvatarStartCurveMoveNotify(CurveMove move) {
         super(new AvatarStartCurveMoveNotify());
-        proto.setCurveGroupId(move.getCurveGroupId());
+        proto.setCurveId(move.getCurveId());
         proto.setCurveType(move.getCurveType());
         proto.setPointId(move.getPointId());
         proto.setSpeed(move.getSpeed());

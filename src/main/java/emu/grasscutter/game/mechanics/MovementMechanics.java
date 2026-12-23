@@ -71,7 +71,7 @@ public class MovementMechanics {
      */
     public static boolean followCurve(Player player, GameEntity<?> source) {
         val move = getCurveMove(source);
-        if (move == null || move.getCurveRouteId() == 0) {
+        if (move == null || move.getCurveGroupId() == 0) {
             warnNotMapped("follow curve", source);
             return false;
         }
@@ -85,7 +85,7 @@ public class MovementMechanics {
      */
     public static boolean enterCurve(Player player, GameEntity<?> source) {
         val move = getCurveMove(source);
-        if (move == null || move.getCurveGroupId() == 0 || move.getCurveType() == null) {
+        if (move == null || move.getCurveId() == 0 || move.getCurveType() == null) {
             warnNotMapped("enter curve", source);
             return false;
         }
@@ -131,16 +131,16 @@ public class MovementMechanics {
         private CurveMove move;
     }
 
-    /** Either follows a curve (templateId, curveRouteId), or enters one (curveGroupId, curveType) */
+    /** Either follows a curve (templateId, curveGroupId), or enters one (curveId, curveType) */
     @Data
     public static class CurveMove {
         private int pointId;
         private float speed;
 
         private int templateId;
-        private int curveRouteId;
-
         private int curveGroupId;
+
+        private int curveId;
         private CurveType curveType;
     }
 
