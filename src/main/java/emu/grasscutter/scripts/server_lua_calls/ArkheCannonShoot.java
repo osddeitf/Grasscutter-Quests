@@ -5,7 +5,7 @@ import emu.grasscutter.scripts.SceneScriptManager;
 import lombok.val;
 import org.anime_game_servers.gi_lua.models.ScriptArgs;
 
-/** SLC_ArkheCannon_Shoot: a cannon in Fontaine shoots the player's avatar along its curve */
+/** SLC_ArkheCannon_Shoot: a cannon in Fontaine shoots the player's avatar along its curve, or its route */
 public class ArkheCannonShoot extends ServerLuaCallHandler {
     @Override
     public boolean handle(SceneScriptManager scriptManager, ScriptArgs args) {
@@ -13,13 +13,9 @@ public class ArkheCannonShoot extends ServerLuaCallHandler {
         val player = getPlayer(scriptManager, args);
         if (source == null || player == null) return false;
 
-        // TODO: the other cannons, with the same gadgets and ability, move the avatar through a point array instead
-        //  (AvatarFollowRouteNotify). Those points are server only, unknown but for a few recorded ones
-        if (MovementMechanics.getCurveMove(source) == null) {
-            logger.warn("[LUA] Cannon of group {}, config {} has no curve mapped, likely uses a point array: not supported",
-                source.getGroupId(), source.getConfigId());
-            return false;
-        }
-        return MovementMechanics.followCurve(player, source);
+        if (MovementMechanics.getCurveMove(source) != null) return MovementMechanics.followCurve(player, source);
+        // TODO: the other cannons, with the same gadgets and ability, move the avatar through a point array instead. Those
+        //  points are server only, so only the few recorded ones are mapped
+        return MovementMechanics.followRoute(player, source);
     }
 }
