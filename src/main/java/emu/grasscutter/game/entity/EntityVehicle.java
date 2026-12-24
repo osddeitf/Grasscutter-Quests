@@ -144,7 +144,7 @@ public class EntityVehicle extends EntityGadget {
             member = addMember(player, avatarGuid);
         }
         // TODO: co-op, only the player is told, other players in the scene may need to know
-        player.sendPacket(new PacketVehicleInteractRsp(this, member, VehicleInteractType.VEHICLE_INTERACT_IN));
+        player.sendPacket(new PacketVehicleInteractRsp(player, this, member, VehicleInteractType.VEHICLE_INTERACT_IN));
         return true;
     }
 
@@ -160,7 +160,7 @@ public class EntityVehicle extends EntityGadget {
             member = new VehicleMember(player.getUid(), player.getTeamManager().getCurrentCharacterGuid());
         }
         // TODO: co-op, only the player is told, other players in the scene may need to know
-        player.sendPacket(new PacketVehicleInteractRsp(this, member, VehicleInteractType.VEHICLE_INTERACT_OUT));
+        player.sendPacket(new PacketVehicleInteractRsp(player, this, member, VehicleInteractType.VEHICLE_INTERACT_OUT));
     }
 
     @Override
