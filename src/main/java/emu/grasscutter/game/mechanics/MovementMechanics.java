@@ -12,6 +12,7 @@ import emu.grasscutter.server.packet.send.PacketArcLightStateUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFollowCurveNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFollowRouteNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarStartCurveMoveNotify;
+import emu.grasscutter.server.packet.send.PacketEntityStartCurveMoveNotify;
 import emu.grasscutter.server.packet.send.PacketMaglevStateChangeNotify;
 import emu.grasscutter.server.packet.send.PacketMaglevStateUpdateNotify;
 import emu.grasscutter.utils.JsonUtils;
@@ -255,6 +256,17 @@ public class MovementMechanics {
     public static void changeMaglevState(Scene scene, int curveId, int state) {
         logger.debug("Maglev curve {} state changes to {} in scene {}", curveId, state, scene.getId());
         scene.broadcastPacket(new PacketMaglevStateChangeNotify(curveId, state));
+    }
+
+    /**
+     * The entity starts moving along the curve now, told to every player in the scene.
+     * TODO: keep the curve in the gadget, as the one it follows from its creation (see getInitialEntityCurve). A player to whom
+     *  it's shown later sees it standing still
+     * TODO: the point to start from, always the first one for now
+     */
+    public static void startEntityCurveMove(GameEntity<?> entity, int curveGroupId, float speed) {
+        logger.debug("Entity {} (config {}) starts curve group {} at speed {}", entity.getId(), entity.getConfigId(), curveGroupId, speed);
+        entity.getScene().broadcastPacket(new PacketEntityStartCurveMoveNotify(entity, curveGroupId, speed));
     }
 
     private record EntityKey(int sceneId, int groupId, int configId) {}
