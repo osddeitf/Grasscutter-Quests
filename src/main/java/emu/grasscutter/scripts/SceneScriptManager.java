@@ -22,6 +22,7 @@ import emu.grasscutter.scripts.server_lua_calls.ArkheCannonShoot;
 import emu.grasscutter.scripts.server_lua_calls.BackToStartPoint;
 import emu.grasscutter.scripts.server_lua_calls.CrackInteracted;
 import emu.grasscutter.scripts.server_lua_calls.EnterOceanCurrent;
+import emu.grasscutter.scripts.server_lua_calls.FlamingoDoTeleport;
 import emu.grasscutter.server.packet.send.PacketGroupSuiteNotify;
 import io.netty.util.concurrent.FastThreadLocalThread;
 import kotlin.Pair;
@@ -658,6 +659,7 @@ public class SceneScriptManager {
             // Experimental, inline in java for now instead of lua scripts
             val handler = switch (funcName) {
                 case "SLC_CrackInteracted" -> new CrackInteracted();
+                case "SLC_Flamingo_DoTeleport" -> new FlamingoDoTeleport();
                 case "SLC_ArkheCannon_Shoot" -> new ArkheCannonShoot();
                 case "SLC_BackToStartPoint" -> new BackToStartPoint();
                 case "SLC_EnterOceanCurrent" -> new EnterOceanCurrent();
