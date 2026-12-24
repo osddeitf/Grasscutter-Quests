@@ -30,6 +30,16 @@ public abstract class ServerLuaCallHandler {
         return source;
     }
 
+    /** The entity targeted by the action, e.g. the one hooked. The same as the source if it has none */
+    @Nullable
+    protected GameEntity<?> getTarget(SceneScriptManager scriptManager, ScriptArgs args) {
+        val target = scriptManager.getScene().getEntityById(args.getTargetEntityId());
+        if (target == null) {
+            logger.warn("[LUA] {} target entity {} not found", getClass().getSimpleName(), args.getTargetEntityId());
+        }
+        return target;
+    }
+
     /** The player who triggered the action */
     @Nullable
     protected Player getPlayer(SceneScriptManager scriptManager, ScriptArgs args) {

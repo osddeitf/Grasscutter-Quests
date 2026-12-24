@@ -23,6 +23,8 @@ import emu.grasscutter.scripts.server_lua_calls.BackToStartPoint;
 import emu.grasscutter.scripts.server_lua_calls.CrackInteracted;
 import emu.grasscutter.scripts.server_lua_calls.EnterOceanCurrent;
 import emu.grasscutter.scripts.server_lua_calls.FlamingoDoTeleport;
+import emu.grasscutter.scripts.server_lua_calls.MothTryOnCurve;
+import emu.grasscutter.scripts.server_lua_calls.TryOnMothSpirit;
 import emu.grasscutter.server.packet.send.PacketGroupSuiteNotify;
 import io.netty.util.concurrent.FastThreadLocalThread;
 import kotlin.Pair;
@@ -663,6 +665,8 @@ public class SceneScriptManager {
                 case "SLC_ArkheCannon_Shoot" -> new ArkheCannonShoot();
                 case "SLC_BackToStartPoint" -> new BackToStartPoint();
                 case "SLC_EnterOceanCurrent" -> new EnterOceanCurrent();
+                case "SLC_TryOnMothSpirit" -> new TryOnMothSpirit();
+                case "SLC_MothTryOnCurve" -> new MothTryOnCurve();
                 default -> null;
             };
             if (handler != null) return handler.handle(this, params);
