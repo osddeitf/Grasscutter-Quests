@@ -13,6 +13,7 @@ import emu.grasscutter.server.packet.send.PacketAvatarStartCurveMoveNotify;
 import emu.grasscutter.utils.JsonUtils;
 import lombok.Data;
 import lombok.val;
+import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveRouteInfo;
 import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveType;
 import org.slf4j.Logger;
 
@@ -34,6 +35,8 @@ public class MovementMechanics {
     private static final Logger logger = Loggers.getScriptSystem();
     private static final Map<EntityKey, CurveMoveMapping> curveMoveMap = new ConcurrentHashMap<>();
     private static final Map<EntityKey, RouteMove> routeMoveMap = new ConcurrentHashMap<>();
+    /** For the entities moving by themselves, unlike the others */
+    private static final Map<EntityKey, CurveMove> entityCurveMap = new ConcurrentHashMap<>();
     /** By scene id, only the usable ones */
     private static final Map<Integer, List<SceneCurve>> arcLights = new ConcurrentHashMap<>();
     /** The option of the portals in Fontaine, gadget 70330678 */
@@ -42,6 +45,7 @@ public class MovementMechanics {
     public static void load() {
         loadCurveMoveMappings();
         loadRouteMoveMappings();
+        loadEntityCurveMappings();
         loadArcLights();
     }
 
@@ -64,6 +68,17 @@ public class MovementMechanics {
             logger.debug("Loaded {} route move mappings.", routeMoveMap.size());
         } catch (IOException | NullPointerException e) {
             logger.error("Unable to load route move mappings.", e);
+        }
+    }
+
+    private static void loadEntityCurveMappings() {
+        entityCurveMap.clear();
+        try {
+            JsonUtils.loadToList(getResourcePath("Server/EntityCurveMapping.json"), CurveMoveMapping.class)
+                .forEach(entry -> entityCurveMap.put(new EntityKey(entry.getSceneId(), entry.getGroupId(), entry.getConfigId()), entry.getMove()));
+            logger.debug("Loaded {} entity curve mappings.", entityCurveMap.size());
+        } catch (IOException | NullPointerException e) {
+            logger.error("Unable to load entity curve mappings.", e);
         }
     }
 
@@ -151,6 +166,25 @@ public class MovementMechanics {
             .filter(arcLight -> !arcLight.getSpecificCurveData().isDefaultUnlock())
             .map(SceneCurve::getCurveId).toList();
         player.sendPacket(new PacketArcLightStateUpdateNotify(curveIds));
+    }
+
+    /**
+     * The curve the entity follows from its creation, started at the current scene time: the client moves it, the server's
+     * position stays the same
+     * @return Null if it doesn't follow one
+     */
+    @Nullable
+    public static CurveRouteInfo getInitialEntityCurve(GameEntity<?> entity) {
+        val move = entityCurveMap.get(new EntityKey(entity.getScene().getId(), entity.getGroupId(), entity.getConfigId()));
+        if (move == null) return null;
+
+        val curve = new CurveRouteInfo();
+        curve.setCurveGroupId(move.getCurveGroupId());
+        curve.setCurveId(move.getPointId()); // the point to start from in this message, not a curve
+        curve.setSpeed(move.getSpeed());
+        curve.setStartTime(entity.getScene().getSceneTime());
+        curve.setStarted(true);
+        return curve;
     }
 
     private static void warnNotMapped(String move, GameEntity<?> source) {

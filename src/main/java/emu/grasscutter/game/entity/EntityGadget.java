@@ -9,6 +9,7 @@ import emu.grasscutter.game.entity.gadget.platform.BaseRoute;
 import emu.grasscutter.game.entity.gadget.platform.ConfigRoute;
 import emu.grasscutter.game.entity.gadget.platform.PointArrayRoute;
 import emu.grasscutter.game.entity.interfaces.ConfigAbilityDataAbilityEntity;
+import emu.grasscutter.game.mechanics.MovementMechanics;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.props.PlayerProperty;
@@ -27,8 +28,10 @@ import org.anime_game_servers.gi_lua.models.ScriptArgs;
 import org.anime_game_servers.gi_lua.models.constants.EventType;
 import org.anime_game_servers.multi_proto.gi.messages.gadget.GadgetInteractReq;
 import org.anime_game_servers.multi_proto.gi.messages.general.ability.AbilitySyncStateInfo;
+import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveRouteInfo;
 import org.anime_game_servers.multi_proto.gi.messages.scene.entity.*;
 
+import javax.annotation.Nullable;
 import java.util.*;
 import java.util.List;
 
@@ -38,6 +41,8 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
     @Getter @Setter private int pointType;
     private Int2FloatMap fightProperties;
     @Getter @Setter private BaseRoute routeConfig;
+    /** Started on creation, e.g. the flying saurians in Natlan */
+    @Nullable private CurveRouteInfo curveRouteInfo;
     @Getter @Setter private int draftId;
     @Getter @Setter private int chestDropId;
     @Getter @Setter private boolean chestShowCutscene = false;
@@ -141,6 +146,8 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
 
     @Override
     public void onCreate() {
+        this.curveRouteInfo = MovementMechanics.getInitialEntityCurve(this);
+
         // Lua event
         getScene().getScriptManager().callEvent(new ScriptArgs(this.getGroupId(), EventType.EVENT_GADGET_CREATE, this.getConfigId())
             .setSourceEntityId(this.getId()));
@@ -339,6 +346,9 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
 
         if(routeConfig!=null){
             gadgetInfo.setPlatform(getPlatformInfo());
+        }
+        if (this.curveRouteInfo != null) {
+            gadgetInfo.setCurveRouteInfo(this.curveRouteInfo);
         }
 
         entityInfo.setEntity(new SceneEntityInfo.Entity.Gadget(gadgetInfo));
