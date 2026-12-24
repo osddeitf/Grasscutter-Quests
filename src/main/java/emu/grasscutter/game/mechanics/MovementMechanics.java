@@ -98,7 +98,7 @@ public class MovementMechanics {
             warnNotMapped("follow curve", source);
             return false;
         }
-        player.sendPacket(new PacketAvatarFollowCurveNotify(move));
+        player.sendPacket(new PacketAvatarFollowCurveNotify(player, move));
         return true;
     }
 
