@@ -9,6 +9,10 @@ import org.anime_game_servers.gi_lua.models.constants.EventType;
 import org.anime_game_servers.multi_proto.gi.messages.scene.script.ClientScriptEventNotify;
 
 public class HandlerClientScriptEventNotify extends TypedPacketHandler<ClientScriptEventNotify> {
+    // TODO: belongs in EventType, move it there on the next update of the library
+    /** A gadget reached a point of the curve it follows: its config id, the curve and the point's index */
+    private static final int EVENT_CURVE_POINT_ARRIVAL = 5201;
+
 	@Override
     public void handle(GameSession session, byte[] header, ClientScriptEventNotify req) throws Exception {
         Grasscutter.getLogger().info("called ClientScriptEventNotify with type {}", req.getEventType());
@@ -29,6 +33,15 @@ public class HandlerClientScriptEventNotify extends TypedPacketHandler<ClientScr
             if(entity != null){
                 args.setParam1(entity.getConfigId());
             }
+        }
+        if (req.getEventType() == EVENT_CURVE_POINT_ARRIVAL) {
+            args.setParam3(args.getParam2());
+            args.setParam2(args.getParam1());
+            val entity = scriptManager.getScene().getEntityById(req.getSourceEntityId());
+            // probably should warn instead
+            args.setParam1(entity != null? entity.getConfigId(): 0);
+            Grasscutter.getLogger().debug("called ClientScriptEventNotify with type {} param {} {} {}", req.getEventType(),
+                args.getParam1(), args.getParam2(), args.getParam3());
         }
 
         scriptManager.callEvent(args);
