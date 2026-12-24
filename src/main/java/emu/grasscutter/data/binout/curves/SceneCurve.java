@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 @Data
 public class SceneCurve {
     public static final String KIND_ARC_LIGHT = "ArcLight";
+    public static final String KIND_MAGLEV = "Maglev";
 
     /** Unique within its scene only */
     @SerializedName("_groupID")
@@ -24,6 +25,10 @@ public class SceneCurve {
         private boolean isDefaultUnlock;
         private int gadgetGroupId;
         private int gadgetConfigId;
+    }
+
+    public boolean isMaglev() {
+        return KIND_MAGLEV.equals(kind);
     }
 
     /** Those without a gadget are never shown, likely unused */

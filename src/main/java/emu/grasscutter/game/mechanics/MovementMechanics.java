@@ -4,17 +4,22 @@ import emu.grasscutter.Loggers;
 import emu.grasscutter.data.binout.curves.SceneCurve;
 import emu.grasscutter.data.binout.curves.SceneCurves;
 import emu.grasscutter.data.common.ScenePointArrayData.PointArrayPoint;
+import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.server.packet.send.PacketArcLightStateUpdateNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFollowCurveNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarFollowRouteNotify;
 import emu.grasscutter.server.packet.send.PacketAvatarStartCurveMoveNotify;
+import emu.grasscutter.server.packet.send.PacketMaglevStateChangeNotify;
+import emu.grasscutter.server.packet.send.PacketMaglevStateUpdateNotify;
 import emu.grasscutter.utils.JsonUtils;
 import lombok.Data;
 import lombok.val;
 import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveRouteInfo;
 import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveType;
+import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.MaglevStateInfo;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
@@ -37,16 +42,24 @@ public class MovementMechanics {
     private static final Map<EntityKey, RouteMove> routeMoveMap = new ConcurrentHashMap<>();
     /** For the entities moving by themselves, unlike the others */
     private static final Map<EntityKey, CurveMove> entityCurveMap = new ConcurrentHashMap<>();
+    /** The maglev tracks' gadgets in Nod-Krai */
+    private static final Map<EntityKey, MaglevMapping> maglevMap = new ConcurrentHashMap<>();
     /** By scene id, only the usable ones */
     private static final Map<Integer, List<SceneCurve>> arcLights = new ConcurrentHashMap<>();
+    /** The curve ids of the maglev tracks, by scene id */
+    private static final Map<Integer, List<Integer>> maglevCurves = new ConcurrentHashMap<>();
     /** The option of the portals in Fontaine, gadget 70330678 */
     private static final int PORTAL_OPTION_ID = 1109;
+    private static final int MAGLEV_GADGET_ID = 70294066;
+    /** The states: 0 hidden, 1 visible, 2 unlocked */
+    private static final int MAGLEV_UNLOCKED = 2;
 
     public static void load() {
         loadCurveMoveMappings();
         loadRouteMoveMappings();
         loadEntityCurveMappings();
-        loadArcLights();
+        loadMaglevMappings();
+        loadSceneCurves();
     }
 
     private static void loadCurveMoveMappings() {
@@ -82,18 +95,33 @@ public class MovementMechanics {
         }
     }
 
-    private static void loadArcLights() {
+    private static void loadMaglevMappings() {
+        maglevMap.clear();
+        try {
+            JsonUtils.loadToList(getResourcePath("Server/MaglevMapping.json"), MaglevMapping.class)
+                .forEach(entry -> maglevMap.put(new EntityKey(entry.getSceneId(), entry.getGroupId(), entry.getConfigId()), entry));
+            logger.debug("Loaded {} maglev mappings.", maglevMap.size());
+        } catch (IOException | NullPointerException e) {
+            logger.error("Unable to load maglev mappings.", e);
+        }
+    }
+
+    private static void loadSceneCurves() {
         arcLights.clear();
+        maglevCurves.clear();
         try (val files = Files.newDirectoryStream(getResourcePath("BinOutput/LevelDesign/SceneCurves/"), "*.json")) {
             for (val file : files) {
                 val scene = JsonUtils.loadToClass(file, SceneCurves.class);
                 if (scene.getCurves() == null) continue;
                 scene.getCurves().stream().filter(SceneCurve::isUsableArcLight)
                     .forEach(curve -> arcLights.computeIfAbsent(scene.getSceneId(), id -> new ArrayList<>()).add(curve));
+                scene.getCurves().stream().filter(SceneCurve::isMaglev)
+                    .forEach(curve -> maglevCurves.computeIfAbsent(scene.getSceneId(), id -> new ArrayList<>()).add(curve.getCurveId()));
             }
             logger.debug("Loaded {} ArcLights in {} scenes.", arcLights.values().stream().mapToInt(List::size).sum(), arcLights.size());
+            logger.debug("Loaded {} maglev tracks in {} scenes.", maglevCurves.values().stream().mapToInt(List::size).sum(), maglevCurves.size());
         } catch (IOException | RuntimeException e) {
-            logger.error("Unable to load ArcLights.", e);
+            logger.error("Unable to load the scene curves.", e);
         }
     }
 
@@ -187,9 +215,46 @@ public class MovementMechanics {
         return curve;
     }
 
+    /**
+     * A maglev's gadget tells the client its track by its global values, else the track can't be interacted with. The curve id
+     * is split in its lower and upper 16 bits, as a float can't hold it exactly. The ones set by the group's script are kept.
+     */
+    public static void fillMaglevValues(EntityGadget gadget) {
+        if (gadget.getGadgetId() != MAGLEV_GADGET_ID) return;
+        val values = gadget.getGlobalAbilityValues();
+        if (values.getOrDefault("SGV_Maglev_CurveId_0", 0f) != 0 || values.getOrDefault("SGV_Maglev_CurveId_1", 0f) != 0) return;
+
+        val maglev = maglevMap.get(new EntityKey(gadget.getScene().getId(), gadget.getGroupId(), gadget.getConfigId()));
+        if (maglev == null) {
+            warnNotMapped("maglev", gadget);
+            return;
+        }
+        values.put("SGV_Maglev_CurveId_0", (float) (maglev.getCurveId() & 0xFFFF));
+        values.put("SGV_Maglev_CurveId_1", (float) (maglev.getCurveId() >>> 16));
+        values.put("SGV_Maglev_Type", (float) maglev.getType());
+    }
+
     private static void warnNotMapped(String move, GameEntity<?> source) {
         logger.warn("No {} move mapped for entity {} (scene {}, group {}, config {})",
             move, source.getId(), source.getScene().getId(), source.getGroupId(), source.getConfigId());
+    }
+
+    /**
+     * All maglev tracks of the player's scene are unlocked, else only those unlocked by default in their config can be used, and
+     * the others aren't even visible.
+     * NOTE: a track is only there while its gadget is, some are longer than the distance at which the gadget is removed
+     * TODO: unlock them as the game does, what unlocks each is unknown
+     */
+    public static void unlockMaglevs(Player player) {
+        val states = maglevCurves.getOrDefault(player.getSceneId(), List.of()).stream()
+            .map(curveId -> new MaglevStateInfo(curveId, MAGLEV_UNLOCKED)).toList();
+        player.sendPacket(new PacketMaglevStateUpdateNotify(states));
+    }
+
+    /** The maglev of the curve changes state, told to every player in the scene */
+    public static void changeMaglevState(Scene scene, int curveId, int state) {
+        logger.debug("Maglev curve {} state changes to {} in scene {}", curveId, state, scene.getId());
+        scene.broadcastPacket(new PacketMaglevStateChangeNotify(curveId, state));
     }
 
     private record EntityKey(int sceneId, int groupId, int configId) {}
@@ -214,6 +279,16 @@ public class MovementMechanics {
 
         private int curveId;
         private CurveType curveType;
+    }
+
+    @Data
+    public static class MaglevMapping {
+        private int sceneId;
+        private int groupId;
+        private int configId;
+        private int curveId;
+        /** 0: normal, 1: special, the difference is unknown */
+        private int type;
     }
 
     @Data

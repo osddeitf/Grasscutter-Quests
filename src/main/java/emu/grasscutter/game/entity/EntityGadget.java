@@ -147,6 +147,7 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
     @Override
     public void onCreate() {
         this.curveRouteInfo = MovementMechanics.getInitialEntityCurve(this);
+        MovementMechanics.fillMaglevValues(this);
 
         // Lua event
         getScene().getScriptManager().callEvent(new ScriptArgs(this.getGroupId(), EventType.EVENT_GADGET_CREATE, this.getConfigId())
