@@ -9,17 +9,17 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.server.packet.send.movement.PacketArcLightStateUpdateNotify;
+import emu.grasscutter.server.packet.send.movement.PacketAvatarEnterCurveNotify;
 import emu.grasscutter.server.packet.send.movement.PacketAvatarFollowCurveNotify;
 import emu.grasscutter.server.packet.send.movement.PacketAvatarFollowRouteNotify;
-import emu.grasscutter.server.packet.send.movement.PacketAvatarStartCurveMoveNotify;
 import emu.grasscutter.server.packet.send.movement.PacketEntityStartCurveMoveNotify;
 import emu.grasscutter.server.packet.send.movement.PacketMaglevStateChangeNotify;
 import emu.grasscutter.server.packet.send.movement.PacketMaglevStateUpdateNotify;
 import emu.grasscutter.utils.JsonUtils;
 import lombok.Data;
 import lombok.val;
+import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.AvatarCurveMotionType;
 import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveRouteInfo;
-import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveType;
 import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.MaglevStateInfo;
 import org.slf4j.Logger;
 
@@ -153,11 +153,11 @@ public class MovementMechanics {
      */
     public static boolean enterCurve(Player player, GameEntity<?> source) {
         val move = getCurveMove(source);
-        if (move == null || move.getCurveId() == 0 || move.getCurveType() == null) {
+        if (move == null || move.getCurveId() == 0 || move.getMotionType() == null) {
             warnNotMapped("enter curve", source);
             return false;
         }
-        player.sendPacket(new PacketAvatarStartCurveMoveNotify(move));
+        player.sendPacket(new PacketAvatarEnterCurveNotify(move));
         return true;
     }
 
@@ -281,7 +281,7 @@ public class MovementMechanics {
         private CurveMove move;
     }
 
-    /** Either follows a curve (templateId, curveGroupId), or enters one (curveId, curveType) */
+    /** Either follows a curve (templateId, curveGroupId), or enters one (curveId, motionType) */
     @Data
     public static class CurveMove {
         private int pointId;
@@ -291,7 +291,7 @@ public class MovementMechanics {
         private int curveGroupId;
 
         private int curveId;
-        private CurveType curveType;
+        private AvatarCurveMotionType motionType;
     }
 
     @Data
