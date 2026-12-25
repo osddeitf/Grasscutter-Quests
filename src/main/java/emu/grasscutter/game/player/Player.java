@@ -1393,6 +1393,7 @@ public class Player {
 
         session.send(new PacketBattlePassAllDataNotify(this));
         session.send(new PacketQuestListNotify(this));
+        session.send(new PacketQuestGlobalVarNotify(this));
         getGivingManager().onLogin();
         session.send(new PacketDailyTaskUnlockedCitiesNotify(this));
         session.send(new PacketCodexDataFullNotify(this));

@@ -197,10 +197,14 @@ public class QuestManager extends BasePlayerManager {
     }
 
     /*
-        Looking through mainQuests 72201-72208 and 72174, we can infer that a questGlobalVar's default value is 0
+        Looking through mainQuests 72201-72208 and 72174, we can infer that a questGlobalVar's default value is 0,
+        unless the excel has another one
     */
     public Integer getQuestGlobalVarValue(Integer variable) {
-        return getPlayer().getQuestGlobalVariables().getOrDefault(variable,0);
+        val value = getPlayer().getQuestGlobalVariables().get(variable);
+        if (value != null) return value;
+        val data = GameData.getQuestGlobalVarDataMap().get(variable.intValue());
+        return data != null ? data.getDefaultValue() : 0;
     }
 
     public void setQuestGlobalVarValue(Integer variable, Integer value) {
@@ -210,7 +214,7 @@ public class QuestManager extends BasePlayerManager {
     }
 
     public void incQuestGlobalVarValue(Integer variable, Integer inc) {
-        Integer previousValue = getPlayer().getQuestGlobalVariables().getOrDefault(variable,0);
+        Integer previousValue = getQuestGlobalVarValue(variable);
         getPlayer().getQuestGlobalVariables().put(variable,previousValue + inc);
         QuestSystem.getLogger().debug("Incremented questGlobalVar {} value from {} to {}", variable, previousValue, previousValue + inc);
         this.triggerQuestGlobalVarAction(variable, inc);
@@ -218,7 +222,7 @@ public class QuestManager extends BasePlayerManager {
 
     //In MainQuest 998, dec is passed as a positive integer
     public void decQuestGlobalVarValue(Integer variable, Integer dec) {
-        Integer previousValue = getPlayer().getQuestGlobalVariables().getOrDefault(variable,0);
+        Integer previousValue = getQuestGlobalVarValue(variable);
         getPlayer().getQuestGlobalVariables().put(variable,previousValue - dec);
         QuestSystem.getLogger().debug("Decremented questGlobalVar {} value from {} to {}", variable, previousValue, previousValue - dec);
         this.triggerQuestGlobalVarAction(variable, dec);
