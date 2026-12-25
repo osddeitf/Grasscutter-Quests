@@ -1,4 +1,4 @@
-package emu.grasscutter.server.packet.recv;
+package emu.grasscutter.server.packet.recv.movement;
 
 import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.net.packet.TypedPacketPairHandler;

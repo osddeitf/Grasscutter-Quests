@@ -1,4 +1,4 @@
-package emu.grasscutter.server.packet.send;
+package emu.grasscutter.server.packet.send.movement;
 
 import emu.grasscutter.data.binout.curves.SceneCurve;
 import emu.grasscutter.net.packet.BaseTypedPacket;

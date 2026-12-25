@@ -1,4 +1,4 @@
-package emu.grasscutter.server.packet.send;
+package emu.grasscutter.server.packet.send.movement;
 
 import emu.grasscutter.data.common.ScenePointArrayData.PointArrayPoint;
 import emu.grasscutter.game.mechanics.MovementMechanics.RouteMove;

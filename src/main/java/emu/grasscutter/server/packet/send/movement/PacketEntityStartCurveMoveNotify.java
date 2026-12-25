@@ -1,4 +1,4 @@
-package emu.grasscutter.server.packet.send;
+package emu.grasscutter.server.packet.send.movement;
 
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.net.packet.BaseTypedPacket;
