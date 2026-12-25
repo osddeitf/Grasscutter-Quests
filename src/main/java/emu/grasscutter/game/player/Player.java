@@ -100,6 +100,7 @@ import org.anime_game_servers.multi_proto.gi.messages.scene.PlayerLocationInfo;
 import org.anime_game_servers.multi_proto.gi.messages.scene.PlayerWorldLocationInfo;
 import org.anime_game_servers.multi_proto.gi.messages.scene.entity.MpSettingType;
 import org.anime_game_servers.multi_proto.gi.messages.scene.entity.OnlinePlayerInfo;
+import org.anime_game_servers.multi_proto.gi.messages.scene.entity.PlatformRefInfo;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.DayOfWeek;
@@ -225,6 +226,8 @@ public class Player {
 
     transient @Getter private boolean paused;
     transient @Getter @Setter private int enterSceneToken;
+    /** The entity the client puts the player on once in the scene, e.g. a train. Null for most scene changes */
+    transient @Getter @Setter private PlatformRefInfo platformRefInfo;
     transient @Getter @Setter private SceneLoadState sceneLoadState = SceneLoadState.NONE;
     transient private boolean hasSentLoginPackets;
     transient private long nextSendPlayerLocTime = 0;

@@ -340,6 +340,8 @@ public class World implements Iterable<Player> {
             Optional.ofNullable(config.getBornRot()).map(Position::new).ifPresent(teleportProperties::setTeleportRot);
         }
 
+        // Clear the relative position of an earlier teleport, points already have a fixed location
+        player.setPlatformRefInfo(null);
         // Set player position and rotation
         Optional.ofNullable(teleportProperties.getTeleportTo()).ifPresent(player.getPosition()::set);
         Optional.ofNullable(teleportProperties.getTeleportRot()).ifPresent(player.getRotation()::set);

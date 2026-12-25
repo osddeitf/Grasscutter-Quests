@@ -39,7 +39,8 @@ public enum EnterReason {
 	ChangeHomeModule(66),
 	Gallery(67),
 	HomeSceneJump(68),
-	HideAndSeek(69);
+	HideAndSeek(69),
+	TransportToSnezhnayaTrain(211);
 	
 	private final int value;
 	private static final Int2ObjectMap<EnterReason> map = new Int2ObjectOpenHashMap<>();

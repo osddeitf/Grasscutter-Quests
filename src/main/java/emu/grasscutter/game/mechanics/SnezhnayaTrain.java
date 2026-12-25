@@ -6,7 +6,9 @@ import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.entity.create_config.CreateGadgetEntityConfig;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.props.EnterReason;
 import emu.grasscutter.game.world.Scene;
+import emu.grasscutter.server.event.player.PlayerTeleportEvent.TeleportType;
 import emu.grasscutter.server.packet.send.PacketEntityStartCurveMoveNotify;
 import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
 import emu.grasscutter.server.packet.send.PacketSnezhnayaTrainLocationNotify;
@@ -15,6 +17,7 @@ import emu.grasscutter.utils.Position;
 import lombok.Data;
 import lombok.val;
 import org.anime_game_servers.multi_proto.gi.messages.mechanics.movement.CurveRouteInfo;
+import org.anime_game_servers.multi_proto.gi.messages.scene.entity.PlatformRefInfo;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
@@ -42,6 +45,9 @@ public class SnezhnayaTrain {
 
     /** 0 on each start, 1 once called, 2 when standing in a depot */
     private static final String SGV_CALLING_STOP_KEY = "SGV_SnezhnayaTrain_PlayerCallingStop";
+
+    /** Where players arrive inside, relative to the train, in SnezhnayaTrainOverallExcelConfigData */
+    private static final Position TELEPORT_OFFSET = new Position(0f, 2.8f, -10.6f);
 
     /** In seconds, "interval" in SnezhnayaTrainOverallExcelConfigData */
     private static final int LOCATION_INTERVAL = 2;
@@ -147,6 +153,24 @@ public class SnezhnayaTrain {
             .filter(e -> e instanceof EntityGadget g && g.getGadgetId() == gadgetId && g.getOwnerEntityId() == owner.getId())
             .toList();
         previous.forEach(scene::killEntity);
+    }
+
+    /**
+     * The player is sent to the train's own position, then the client puts it inside, moving or not (see PlatformRefInfo)
+     * TODO: untested in co-op, where the scene isn't paused, but it should work correctly
+     * @return False if there's no train
+     */
+    public static boolean teleportToTrain(Player player) {
+        val scene = player.getWorld().getScenes().get(SCENE_ID);
+        val train = scene != null ? scene.getSnezhnayaTrainById(PLAYER_TRAIN_ID) : null;
+        if (train == null) {
+            logger.warn("Player {} can't be teleported to the Snezhnaya train, there's none", player.getUid());
+            return false;
+        }
+        val teleported = player.getWorld().transferPlayerToScene(player, SCENE_ID, TeleportType.INTERNAL,
+            EnterReason.TransportToSnezhnayaTrain, null, new Position(train.getPosition()), null);
+        if (teleported) player.setPlatformRefInfo(new PlatformRefInfo(train.getId(), TELEPORT_OFFSET.toProto()));
+        return teleported;
     }
 
     /** TODO: officially switched by the archon quest, more than once */

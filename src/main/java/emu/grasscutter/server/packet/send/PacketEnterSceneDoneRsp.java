@@ -9,5 +9,6 @@ public class PacketEnterSceneDoneRsp extends BaseTypedPacket<EnterSceneDoneRsp> 
 
 	public PacketEnterSceneDoneRsp(Player player) {
 		super(new EnterSceneDoneRsp(Retcode.RET_SUCC, player.getEnterSceneToken()));
+		if (player.getPlatformRefInfo() != null) proto.setPlatformRefInfo(player.getPlatformRefInfo());
 	}
 }
