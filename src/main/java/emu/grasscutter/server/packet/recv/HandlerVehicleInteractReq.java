@@ -23,7 +23,7 @@ public class HandlerVehicleInteractReq extends TypedPacketHandler<VehicleInterac
             case VEHICLE_INTERACT_OUT -> vehicle.exit(player);
             default -> {
                 val member = new VehicleMember(player.getUid(), player.getTeamManager().getCurrentCharacterGuid());
-                session.send(new PacketVehicleInteractRsp(vehicle, member, req.getInteractType()));
+                session.send(new PacketVehicleInteractRsp(player, vehicle, member, req.getInteractType()));
             }
         }
     }

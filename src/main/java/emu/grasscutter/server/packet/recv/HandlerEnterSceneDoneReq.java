@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.game.player.Player.SceneLoadState;
 import emu.grasscutter.net.packet.TypedPacketHandler;
 import emu.grasscutter.server.game.GameSession;
@@ -24,6 +25,7 @@ public class HandlerEnterSceneDoneReq extends TypedPacketHandler<EnterSceneDoneR
 
         // Spawn other entites already in world
         session.getPlayer().getScene().showOtherEntities(session.getPlayer());
+        SnezhnayaTrain.sendLocation(session.getPlayer());
 
         // Locations
         session.send(new PacketWorldPlayerLocationNotify(session.getPlayer().getWorld()));

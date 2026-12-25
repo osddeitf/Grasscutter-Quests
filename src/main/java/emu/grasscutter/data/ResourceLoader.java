@@ -25,6 +25,7 @@ import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.dungeons.DungeonDrop;
 import emu.grasscutter.game.dungeons.dungeon_entry.DungeonEntries;
 import emu.grasscutter.game.dungeons.enums.DungeonType;
+import emu.grasscutter.game.mechanics.MovementMechanics;
 import emu.grasscutter.game.managers.blossom.BlossomConfig;
 import emu.grasscutter.game.modules.widget.WidgetModule;
 import emu.grasscutter.game.quest.QuestEncryptionKey;
@@ -161,6 +162,7 @@ public class ResourceLoader {
         loadGlobalCombatConfig();
         loadClimateConfig();
         EntityControllerScriptManager.load();
+        MovementMechanics.load();
         logger.info(translate("messages.status.resources.finish"));
         loadedAll = true;
     }

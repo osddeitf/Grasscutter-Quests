@@ -25,6 +25,7 @@ import emu.grasscutter.game.entity.create_config.CreateMonsterEntityConfig;
 import emu.grasscutter.game.entity.create_config.CreateRegionEntityConfig;
 import emu.grasscutter.game.entity.gadget.content.GadgetWorktop;
 import emu.grasscutter.game.entity.gadget.platform.ConfigRoute;
+import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.game.modules.widget.manager.WidgetAnchorPointManager;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.player.TeamInfo;
@@ -79,6 +80,8 @@ public class Scene {
     @Getter private final List<Player> players = new CopyOnWriteArrayList<>();
     @Getter private final Map<Integer, GameEntity<?>> entities = new ConcurrentHashMap<>();
     @Getter private final Map<Integer, GameEntity<?>> weaponEntities = new ConcurrentHashMap<>();
+    /** By train id, at most one each as the client keeps the same map */
+    private final Map<Integer, EntitySnezhnayaTrain> snezhnayaTrains = new ConcurrentHashMap<>();
     @Getter private final SceneGroupManager groupManager;
     private final HashSet<Integer> unlockedForces = new HashSet<>();
     private final List<Runnable> afterLoadedCallbacks = new ArrayList<>();
@@ -394,8 +397,22 @@ public class Scene {
         });
     }
 
+    /** @param trainId 0 for the player's train, see SnezhnayaTrain */
+    @Nullable
+    public EntitySnezhnayaTrain getSnezhnayaTrainById(int trainId) {
+        return this.snezhnayaTrains.get(trainId);
+    }
+
+    /** Adds the train to the scene, in place of the one with the same id if any */
+    public synchronized void addSnezhnayaTrain(int trainId, EntitySnezhnayaTrain train) {
+        val previous = this.snezhnayaTrains.put(trainId, train);
+        if (previous != null) removeEntity(previous, VisionType.VISION_REMOVE);
+        addEntity(train);
+    }
+
     public GameEntity removeEntityDirectly(GameEntity entity) {
         val removed = this.entities.remove(entity.getId());
+        if (removed instanceof EntitySnezhnayaTrain) this.snezhnayaTrains.values().removeIf(train -> train == removed);
         Optional.ofNullable(removed).ifPresent(GameEntity::onRemoved); //Call entity remove event
         // an avatar leaves the scene on a switch, still alive: its bound entities die with it, on death
         if (removed != null && !(removed instanceof EntityAvatar)) {
@@ -573,6 +590,7 @@ public class Scene {
         finishLoading();
         respawnManager.tick();
         this.getSealBattleManager().onTick();
+        SnezhnayaTrain.onTick(this);
         this.tickCount++;
     }
 

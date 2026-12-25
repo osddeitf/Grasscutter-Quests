@@ -3,6 +3,7 @@ package emu.grasscutter.server.packet.recv;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.entity.EntityAvatar;
 import emu.grasscutter.game.entity.GameEntity;
+import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ElementType;
 import emu.grasscutter.game.props.FightProperty;
@@ -15,6 +16,7 @@ import org.anime_game_servers.multi_proto.gi.messages.battle.CombatInvocationsNo
 import org.anime_game_servers.multi_proto.gi.messages.battle.CombatInvokeEntry;
 import org.anime_game_servers.multi_proto.gi.messages.battle.event.EvtAnimatorParameterInfo;
 import org.anime_game_servers.multi_proto.gi.messages.battle.event.EvtBeingHitInfo;
+import org.anime_game_servers.multi_proto.gi.messages.battle.event.EvtSyncTransform;
 import org.anime_game_servers.multi_proto.gi.messages.general.PlayerDieType;
 import org.anime_game_servers.multi_proto.gi.messages.general.entity.EntityMoveInfo;
 import org.anime_game_servers.multi_proto.gi.messages.scene.entity.MotionState;
@@ -103,6 +105,13 @@ public class HandlerCombatInvocationsNotify extends TypedPacketHandler<CombatInv
                     if (paramInfo.isServerCache()) {
                         paramInfo.setServerCache(false);
                         entry.setCombatData(paramInfo.encodeToByteArray(session.getVersion()));
+                    }
+                }
+                case COMBAT_SYNC_TRANSFORM -> {
+                    // TODO: sent for every entity on a curve, only the train's is kept for now
+                    val scene = session.getPlayer().getScene();
+                    if (scene != null) {
+                        SnezhnayaTrain.syncRoute(scene, EvtSyncTransform.parseBy(entry.getCombatData(), session.getVersion()));
                     }
                 }
                 default -> {

@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.send;
 
 import emu.grasscutter.game.entity.EntityVehicle;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.BaseTypedPacket;
 import org.anime_game_servers.multi_proto.gi.messages.gadget.VehicleInteractRsp;
 import org.anime_game_servers.multi_proto.gi.messages.gadget.VehicleInteractType;
@@ -18,7 +19,7 @@ public class PacketVehicleInteractRsp extends BaseTypedPacket<VehicleInteractRsp
     }
 
     /** A member got in or off, the vehicle's membership already changed */
-    public PacketVehicleInteractRsp(EntityVehicle vehicle, VehicleMember vehicleMember, VehicleInteractType interactType) {
+    public PacketVehicleInteractRsp(Player player, EntityVehicle vehicle, VehicleMember vehicleMember, VehicleInteractType interactType) {
         super(new VehicleInteractRsp());
         proto.setRetCode(Retcode.RET_SUCC);
         proto.setEntityId(vehicle.getId());
@@ -26,7 +27,10 @@ public class PacketVehicleInteractRsp extends BaseTypedPacket<VehicleInteractRsp
         proto.setMember(vehicleMember);
         proto.setVehicleType(vehicle.getVehicleType().getValue());
         proto.setGadgetId(vehicle.getGadgetId());
-        proto.setVehiclePos(vehicle.getPosition().toProto());
-        proto.setVehicleRot(vehicle.getRotation().toProto());
+        // As observed, where the player is, not the vehicle, and only on getting in
+        if (interactType == VehicleInteractType.VEHICLE_INTERACT_IN) {
+            proto.setVehiclePos(player.getPosition().toProto());
+            proto.setVehicleRot(player.getRotation().toProto());
+        }
     }
 }
