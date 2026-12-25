@@ -35,6 +35,9 @@ import static emu.grasscutter.utils.FileUtils.getResourcePath;
 /**
  * The player's train in Snezhnaya, not from a group: created on the first call, then the same one is moved by the next calls.
  * TODO: the depots it goes back to, and the passing trains
+ * TODO: the client tells when the player gets on or off this train (cmd id 1548 in 7.0, one boolean), not handled, without a
+ *  model yet. It'd tell who has to get off on a call, whether the train is empty, and who to put back on it, e.g. after a login
+ *  (see PlatformRefInfo). Getting off isn't always told on a teleport, a scene change has to clear it too
  */
 public class SnezhnayaTrain {
     private static final Logger logger = Loggers.getScriptSystem();
