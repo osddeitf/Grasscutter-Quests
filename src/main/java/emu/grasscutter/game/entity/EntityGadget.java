@@ -42,7 +42,7 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
     private Int2FloatMap fightProperties;
     @Getter @Setter private BaseRoute routeConfig;
     /** Started on creation, e.g. the flying saurians in Natlan */
-    @Nullable private CurveRouteInfo curveRouteInfo;
+    @Nullable @Setter private CurveRouteInfo curveRouteInfo;
     @Getter @Setter private int draftId;
     @Getter @Setter private int chestDropId;
     @Getter @Setter private boolean chestShowCutscene = false;
@@ -146,7 +146,9 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
 
     @Override
     public void onCreate() {
-        this.curveRouteInfo = MovementMechanics.getInitialEntityCurve(this);
+        if (this.curveRouteInfo == null) {
+            this.curveRouteInfo = MovementMechanics.getInitialEntityCurve(this);
+        }
         MovementMechanics.fillMaglevValues(this);
 
         // Lua event

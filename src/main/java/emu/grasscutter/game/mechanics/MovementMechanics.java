@@ -61,6 +61,7 @@ public class MovementMechanics {
         loadEntityCurveMappings();
         loadMaglevMappings();
         loadSceneCurves();
+        SnezhnayaTrain.loadCurvePoints();
     }
 
     private static void loadCurveMoveMappings() {

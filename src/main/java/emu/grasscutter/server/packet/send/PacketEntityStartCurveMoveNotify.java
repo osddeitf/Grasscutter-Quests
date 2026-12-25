@@ -18,4 +18,10 @@ public class PacketEntityStartCurveMoveNotify extends BaseTypedPacket<EntityStar
         routeInfo.setSpeed(speed);
         proto.setCurveRouteInfo(routeInfo);
     }
+
+    public PacketEntityStartCurveMoveNotify(GameEntity<?> entity, CurveRouteInfo routeInfo) {
+        super(new EntityStartCurveMoveNotify());
+        proto.setEntityId(entity.getId());
+        proto.setCurveRouteInfo(routeInfo);
+    }
 }

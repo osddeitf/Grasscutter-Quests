@@ -5,6 +5,7 @@ import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.entity.create_config.CreateGadgetEntityConfig;
 import emu.grasscutter.game.entity.gadget.platform.AbilityRoute;
+import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.game.props.CampTargetType;
 import org.anime_game_servers.multi_proto.gi.messages.ability.action.AbilityActionCreateGadget;
 import lombok.val;
@@ -56,6 +57,8 @@ public class ActionCreateGadget extends AbilityActionHandler<CreateGadget> {
         if (action instanceof CreateMovingPlatform) {
             config.setRouteConfig(new AbilityRoute(config, false, false));
         }
+
+        SnezhnayaTrain.removePreviousTrainGadgets(owner, action.gadgetID);
 
         var entityCreated = new EntityGadget(entity.getScene(), config);
         if (action.lifeByOwnerIsAlive) {
