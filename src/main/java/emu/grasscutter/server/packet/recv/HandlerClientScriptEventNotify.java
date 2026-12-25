@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.net.packet.TypedPacketHandler;
 import emu.grasscutter.server.game.GameSession;
 import lombok.val;
@@ -42,6 +43,7 @@ public class HandlerClientScriptEventNotify extends TypedPacketHandler<ClientScr
             args.setParam1(entity != null? entity.getConfigId(): 0);
             Grasscutter.getLogger().debug("called ClientScriptEventNotify with type {} param {} {} {}", req.getEventType(),
                 args.getParam1(), args.getParam2(), args.getParam3());
+            SnezhnayaTrain.onCurvePointArrival(scriptManager.getScene(), entity, args.getParam2(), args.getParam3());
         }
 
         scriptManager.callEvent(args);

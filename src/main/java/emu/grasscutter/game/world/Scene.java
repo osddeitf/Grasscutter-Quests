@@ -25,6 +25,7 @@ import emu.grasscutter.game.entity.create_config.CreateMonsterEntityConfig;
 import emu.grasscutter.game.entity.create_config.CreateRegionEntityConfig;
 import emu.grasscutter.game.entity.gadget.content.GadgetWorktop;
 import emu.grasscutter.game.entity.gadget.platform.ConfigRoute;
+import emu.grasscutter.game.mechanics.SnezhnayaTrain;
 import emu.grasscutter.game.modules.widget.manager.WidgetAnchorPointManager;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.player.TeamInfo;
@@ -589,6 +590,7 @@ public class Scene {
         finishLoading();
         respawnManager.tick();
         this.getSealBattleManager().onTick();
+        SnezhnayaTrain.onTick(this);
         this.tickCount++;
     }
 

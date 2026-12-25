@@ -42,7 +42,7 @@ public class EntityGadget extends EntityBaseGadget implements ConfigAbilityDataA
     private Int2FloatMap fightProperties;
     @Getter @Setter private BaseRoute routeConfig;
     /** Started on creation, e.g. the flying saurians in Natlan */
-    @Nullable @Setter private CurveRouteInfo curveRouteInfo;
+    @Nullable @Getter @Setter private CurveRouteInfo curveRouteInfo;
     @Getter @Setter private int draftId;
     @Getter @Setter private int chestDropId;
     @Getter @Setter private boolean chestShowCutscene = false;

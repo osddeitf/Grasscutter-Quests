@@ -9,6 +9,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.Scene;
 import emu.grasscutter.server.packet.send.PacketEntityStartCurveMoveNotify;
 import emu.grasscutter.server.packet.send.PacketServerGlobalValueChangeNotify;
+import emu.grasscutter.server.packet.send.PacketSnezhnayaTrainLocationNotify;
 import emu.grasscutter.utils.JsonUtils;
 import emu.grasscutter.utils.Position;
 import lombok.Data;
@@ -26,7 +27,7 @@ import static emu.grasscutter.utils.FileUtils.getResourcePath;
 
 /**
  * The player's train in Snezhnaya, not from a group: created on the first call, then the same one is moved by the next calls.
- * TODO: its location (the icon on the map), the departures, the depots it goes back to, and the passing trains
+ * TODO: the departures, the depots it goes back to, and the passing trains
  */
 public class SnezhnayaTrain {
     private static final Logger logger = Loggers.getScriptSystem();
@@ -41,6 +42,9 @@ public class SnezhnayaTrain {
 
     /** 0 on each start, 1 once called, 2 when standing in a depot */
     private static final String SGV_CALLING_STOP_KEY = "SGV_SnezhnayaTrain_PlayerCallingStop";
+
+    /** In seconds, "interval" in SnezhnayaTrainOverallExcelConfigData */
+    private static final int LOCATION_INTERVAL = 2;
 
     /** The points of the tracks' curves, by curve group id */
     private static final Map<Integer, List<Position>> curvePoints = new ConcurrentHashMap<>();
@@ -94,8 +98,38 @@ public class SnezhnayaTrain {
             // both are sent officially, in this order
             sgvChangeCallingStop(train, 0f);
             sgvChangeCallingStop(train, 1f);
+            broadcastLocation(train);
         }
         return true;
+    }
+
+    /** Tells the players in the scene where the train is while it moves, called every second */
+    public static void onTick(Scene scene) {
+        if (scene.getTickCount() % LOCATION_INTERVAL != 0) return;
+        val train = scene.getSnezhnayaTrainById(PLAYER_TRAIN_ID);
+        if (train != null && !isRouteStopped(train.getCurveRouteInfo())) broadcastLocation(train);
+    }
+
+    /** Tells the player where the train is, moving or not: to call once they've entered the scene */
+    public static void sendLocation(Player player) {
+        val train = player.getScene().getSnezhnayaTrainById(PLAYER_TRAIN_ID);
+        if (train != null) player.sendPacket(new PacketSnezhnayaTrainLocationNotify(train, train.getCurveRouteInfo()));
+    }
+
+    /**
+     * The client tells when the train reaches some of the points, the last one included. The route is kept up to date, so that
+     * the train is shown there later, and doesn't start again from where it was called.
+     */
+    public static void onCurvePointArrival(Scene scene, GameEntity<?> entity, int curveGroupId, int point) {
+        val train = scene.getSnezhnayaTrainById(PLAYER_TRAIN_ID);
+        if (train == null || train != entity) return;
+
+        val route = train.getCurveRouteInfo();
+        route.setCurveGroupId(curveGroupId);
+        route.setCurveId(point);
+        route.setCurveProgress(0f);
+        route.setStartTime(scene.getSceneTime());
+        if (isRouteStopped(route)) broadcastLocation(train);
     }
 
     /**
@@ -118,6 +152,19 @@ public class SnezhnayaTrain {
     /** TODO: officially switched by the archon quest, more than once */
     public static void unlock(Player player) {
         player.getProgressManager().setOpenStateFromServer(OPEN_STATE_SNEZHNAYA_TRAIN_UNLOCK, 1);
+    }
+
+    private static void broadcastLocation(EntityGadget train) {
+        train.getScene().broadcastPacket(new PacketSnezhnayaTrainLocationNotify(train, train.getCurveRouteInfo()));
+    }
+
+    /** At the last point of the last curve to follow */
+    private static boolean isRouteStopped(CurveRouteInfo route) {
+        val points = curvePoints.get(route.getCurveGroupId());
+        if (points == null || route.getCurveId() < points.size() - 1) return false;
+
+        val curves = route.getFollowPathList().stream().flatMap(path -> path.getCurveIdList().stream()).toList();
+        return curves.isEmpty() || curves.get(curves.size() - 1) == route.getCurveGroupId();
     }
 
     private static void sgvChangeCallingStop(EntityGadget train, float value) {
